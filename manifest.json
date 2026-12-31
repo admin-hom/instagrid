@@ -1,0 +1,25 @@
+{
+  "name": "InstaGrid Studio",
+  "short_name": "InstaGrid",
+  "description": "Smart Layout ala SmartAlbums & Pemotong Grid Instagram 2× HD",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0d0f13",
+  "theme_color": "#dd2a7b",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

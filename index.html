@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InstaGrid Studio — Smart Layout ala SmartAlbums &amp; Grid Instagram</title>
+  <meta name="theme-color" content="#dd2a7b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="InstaGrid" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    :root { color-scheme: dark; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0d0f13;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+    .ig-gradient {
+      background: linear-gradient(135deg, #f58529 0%, #dd2a7b 50%, #8134af 100%);
+    }
+    .panel {
+      background: #151820;
+      border: 1px solid #242936;
+    }
+    .btn-subtle {
+      background: #1e2330;
+      border: 1px solid #2c3345;
+      transition: all 0.15s ease;
+    }
+    .btn-subtle:hover {
+      background: #262c3d;
+      border-color: #3d465e;
+    }
+    .btn-active {
+      background: rgba(221, 42, 123, 0.18);
+      border-color: #dd2a7b !important;
+      color: #fff !important;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: #282e3d;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #dd2a7b;
+      border: 2px solid #fff;
+      cursor: pointer;
+    }
+    .touch-canvas {
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #dd2a7b;
+      border: 2px solid #fff;
+      cursor: pointer;
+    }
+    .canvas-stage {
+      background-image:
+        linear-gradient(45deg, #161922 25%, transparent 25%),
+        linear-gradient(-45deg, #161922 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #161922 75%),
+        linear-gradient(-45deg, transparent 75%, #161922 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      background-color: #101218;
+    }
+    .drop-active {
+      border-color: #dd2a7b !important;
+      background: rgba(221, 42, 123, 0.09) !important;
+    }
+    .tpl-card {
+      background: #1a1e29;
+      border: 1.5px solid #2a3040;
+      transition: all 0.14s ease;
+    }
+    .tpl-card:hover {
+      border-color: #5b647d;
+      background: #212636;
+    }
+    .tpl-card.active {
+      border-color: #dd2a7b;
+      background: rgba(221, 42, 123, 0.14);
+      box-shadow: 0 0 0 1px rgba(221, 42, 123, 0.4);
+    }
+    .slot-overlay-btn {
+      transition: all 0.15s ease;
+    }
+    .toast-enter {
+      animation: toastIn 0.2s ease-out forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Custom thin scrollbar */
+    .thin-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
+    .thin-scroll::-webkit-scrollbar-track { background: #12151d; border-radius: 999px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: #31384b; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-[#242936] bg-[#0d0f13]/95 backdrop-blur">
+    <div class="max-w-[1400px] mx-auto px-4 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg ig-gradient flex items-center justify-center shrink-0">
+          <i data-lucide="layout-grid" class="w-4 h-4 text-white"></i>
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm font-bold leading-tight text-white truncate">InstaGrid Studio</h1>
+          <p class="text-[11px] text-slate-400 leading-tight hidden sm:block">Smart Layout ala SmartAlbums &amp; Potong Grid Instagram</p>
+        </div>
+      </div>
+
+      <!-- Right Actions: Install PWA + Mode Switcher -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-install-pwa" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#1e2330] hover:bg-[#282f42] border border-pink-500/40 text-pink-300 text-xs font-medium transition" title="Pasang ke Layar Beranda">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Install</span>
+        </button>
+        <nav class="flex items-center gap-1 p-1 rounded-xl bg-[#151820] border border-[#242936]">
+        <button id="tab-smart" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium btn-active">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
+          <span>Smart Layout</span>
+        </button>
+        <button id="tab-splitter" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">
+          <i data-lucide="scissors" class="w-3.5 h-3.5"></i>
+          <span>Potong Grid</span>
+        </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-[1400px] w-full mx-auto px-3 sm:px-4 py-3 sm:py-4 pb-24 lg:pb-6">
+
+    <!-- ==================== SMART LAYOUT (SMARTALBUMS STYLE) ==================== -->
+    <section id="view-smart" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- Left Controls -->
+      <aside class="lg:col-span-4 xl:col-span-3 space-y-3 order-2 lg:order-1">
+
+        <!-- 1. Photo Pool -->
+        <div class="panel rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">1. Foto (<span id="smart-photo-count">0</span>)</h2>
+            <div class="flex items-center gap-2">
+              <button id="btn-smart-sample" type="button" class="text-[11px] text-pink-400 hover:text-pink-300 font-medium">Contoh</button>
+              <button id="btn-smart-clear" type="button" class="text-[11px] text-rose-400 hover:text-rose-300 font-medium">Hapus</button>
+            </div>
+          </div>
+          <div id="smart-dropzone" class="border-2 border-dashed border-[#2d3548] rounded-xl p-3 text-center cursor-pointer hover:border-pink-500/60 transition">
+            <input id="smart-file-input" type="file" accept="image/*" multiple class="hidden" />
+            <i data-lucide="images" class="w-5 h-5 text-slate-400 mx-auto mb-1"></i>
+            <p class="text-[11px] font-medium text-slate-200">Tambah / seret banyak foto</p>
+            <p class="text-[10px] text-slate-500 mt-0.5">Otomatis menyesuaikan template</p>
+          </div>
+          <!-- Mini thumbnails tray -->
+          <div id="smart-tray" class="flex gap-1.5 overflow-x-auto thin-scroll pb-1" style="-webkit-overflow-scrolling: touch;"></div>
+        </div>
+
+        <!-- 2. Format Instagram -->
+        <div class="panel rounded-2xl p-3.5 space-y-2.5">
+          <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">2. Ukuran Post Instagram</h2>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-sratio="3:4" class="sratio-btn btn-subtle btn-active rounded-lg py-1.5 px-2 text-center">
+              <div class="text-xs font-bold">3:4</div>
+              <div class="text-[9px] text-slate-300">1080×1440 · Grid</div>
+            </button>
+            <button type="button" data-sratio="4:5" class="sratio-btn btn-subtle rounded-lg py-1.5 px-2 text-center">
+              <div class="text-xs font-bold">4:5</div>
+              <div class="text-[9px] text-slate-400">1080×1350 · Feed</div>
+            </button>
+            <button type="button" data-sratio="1:1" class="sratio-btn btn-subtle rounded-lg py-1.5 px-2 text-center">
+              <div class="text-xs font-bold">1:1</div>
+              <div class="text-[9px] text-slate-400">1080×1080 · Square</div>
+            </button>
+            <button type="button" data-sratio="9:16" class="sratio-btn btn-subtle rounded-lg py-1.5 px-2 text-center">
+              <div class="text-xs font-bold">9:16</div>
+              <div class="text-[9px] text-slate-400">1080×1920 · Story</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Smart Gap / Border / Radius / BG -->
+        <div class="panel rounded-2xl p-3.5 space-y-2.5">
+          <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">3. Garis, Jarak &amp; Bingkai</h2>
+          <div>
+            <label for="smart-gap" class="text-[11px] text-slate-400 flex justify-between">
+              <span>Jarak Antar Foto (Gap)</span><span id="smart-gap-val" class="text-white font-semibold">14 px</span>
+            </label>
+            <input id="smart-gap" type="range" min="0" max="48" value="14" class="w-full mt-1" />
+          </div>
+          <div>
+            <label for="smart-padding" class="text-[11px] text-slate-400 flex justify-between">
+              <span>Margin Luar (Border)</span><span id="smart-padding-val" class="text-white font-semibold">14 px</span>
+            </label>
+            <input id="smart-padding" type="range" min="0" max="80" value="14" class="w-full mt-1" />
+          </div>
+          <div>
+            <label for="smart-radius" class="text-[11px] text-slate-400 flex justify-between">
+              <span>Sudut Membulat</span><span id="smart-radius-val" class="text-white font-semibold">4 px</span>
+            </label>
+            <input id="smart-radius" type="range" min="0" max="40" value="4" class="w-full mt-1" />
+          </div>
+          <div class="flex items-center justify-between pt-0.5">
+            <span class="text-[11px] text-slate-300">Warna Latar</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-sbg="#ffffff" class="sbg-btn w-5 h-5 rounded-full border-2 border-pink-500 bg-white" title="Putih"></button>
+              <button type="button" data-sbg="#0d0f13" class="sbg-btn w-5 h-5 rounded-full border border-slate-500 bg-[#0d0f13]" title="Hitam"></button>
+              <button type="button" data-sbg="#f4efe6" class="sbg-btn w-5 h-5 rounded-full border border-slate-500 bg-[#f4efe6]" title="Krem Editorial"></button>
+              <button type="button" data-sbg="#e2e8f0" class="sbg-btn w-5 h-5 rounded-full border border-slate-500 bg-[#e2e8f0]" title="Abu Lembut"></button>
+              <input id="smart-bg-picker" type="color" value="#ffffff" class="w-5 h-5 rounded cursor-pointer bg-transparent border-0 p-0" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Selected Slot Inspector (SmartAlbums framing control) -->
+        <div id="slot-inspector" class="panel rounded-2xl p-3.5 space-y-2.5 hidden">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-pink-400">Edit Slot #<span id="slot-edit-idx">1</span></h2>
+            <button id="btn-close-slot" type="button" class="text-[11px] text-slate-400 hover:text-white">Tutup</button>
+          </div>
+          <div>
+            <label for="slot-zoom" class="text-[11px] text-slate-400 flex justify-between">
+              <span>Zoom Foto</span><span id="slot-zoom-val" class="text-white font-semibold">100%</span>
+            </label>
+            <input id="slot-zoom" type="range" min="100" max="300" value="100" class="w-full mt-1" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="slot-panx" class="text-[10px] text-slate-400">Geser X</label>
+              <input id="slot-panx" type="range" min="-100" max="100" value="0" class="w-full mt-1" />
+            </div>
+            <div>
+              <label for="slot-pany" class="text-[10px] text-slate-400">Geser Y</label>
+              <input id="slot-pany" type="range" min="-100" max="100" value="0" class="w-full mt-1" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button id="btn-slot-replace" type="button" class="btn-subtle rounded-lg py-1.5 text-[11px] font-medium text-slate-200 flex items-center justify-center gap-1">
+              <i data-lucide="replace" class="w-3 h-3"></i> Ganti
+            </button>
+            <button id="btn-slot-reset" type="button" class="btn-subtle rounded-lg py-1.5 text-[11px] font-medium text-slate-200 flex items-center justify-center gap-1">
+              <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Reset
+            </button>
+          </div>
+          <input id="slot-replace-input" type="file" accept="image/*" class="hidden" />
+        </div>
+
+        <!-- Export -->
+        <div class="panel rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <select id="smart-format" class="bg-[#0f1219] border border-[#2c3345] rounded-lg px-2 py-1.5 text-xs text-slate-200 outline-none focus:border-pink-500">
+              <option value="image/jpeg">JPG (Tajam &amp; Ringan)</option>
+              <option value="image/png">PNG (Lossless)</option>
+            </select>
+            <select id="smart-scale" class="bg-[#0f1219] border border-[#2c3345] rounded-lg px-2 py-1.5 text-xs text-pink-300 font-semibold outline-none focus:border-pink-500">
+              <option value="2" selected>2× (HD)</option>
+              <option value="1">1× (IG)</option>
+            </select>
+          </div>
+          <div class="flex items-center justify-between text-[10px] text-slate-400 px-0.5">
+            <span>Resolusi Export</span>
+            <span id="smart-dim-badge" class="font-mono text-slate-200 font-semibold">2160×2880 px</span>
+          </div>
+          <button id="btn-export-smart" type="button" class="w-full ig-gradient hover:opacity-95 text-white font-semibold text-xs py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition cursor-pointer">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Download Desain IG</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Right Canvas + Template Bar (SmartAlbums feel) -->
+      <div class="lg:col-span-8 xl:col-span-9 space-y-3 order-1 lg:order-2">
+
+        <!-- Canvas Area -->
+        <div class="panel rounded-2xl p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+              <span id="active-tpl-name" class="text-xs font-semibold text-slate-200 truncate">Editorial 2×2</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <div class="inline-flex items-center rounded-lg bg-[#1e2330] border border-[#2c3345] p-0.5">
+                <button id="btn-mode-pan" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium btn-active" title="Geser & Zoom langsung foto di dalam slot">
+                  <i data-lucide="move" class="w-3 h-3"></i> Geser/Zoom
+                </button>
+                <button id="btn-mode-swap" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium text-slate-400 hover:text-white transition" title="Klik 2 slot untuk menukar posisi foto">
+                  <i data-lucide="arrow-left-right" class="w-3 h-3"></i> Tukar Slot
+                </button>
+              </div>
+              <button id="btn-prev-tpl" type="button" class="btn-subtle px-2 py-1 rounded-lg text-xs" title="Layout Sebelumnya">
+                <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="btn-next-tpl" type="button" class="btn-subtle px-2 py-1 rounded-lg text-xs" title="Layout Berikutnya">
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="btn-shuffle-tpl" type="button" class="btn-subtle px-2.5 py-1 rounded-lg text-[11px] font-medium text-pink-300 flex items-center gap-1" title="Acak Variasi Layout">
+                <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Acak Layout
+              </button>
+            </div>
+          </div>
+
+          <div class="canvas-stage rounded-xl p-2 sm:p-5 flex items-center justify-center min-h-[260px] sm:min-h-[340px] max-h-[52vh] sm:max-h-[60vh] overflow-hidden select-none">
+            <canvas id="smart-preview-canvas" class="touch-canvas max-w-full max-h-[46vh] sm:max-h-[54vh] w-auto h-auto rounded shadow-2xl cursor-grab active:cursor-grabbing"></canvas>
+          </div>
+          <p id="smart-canvas-hint" class="text-[10px] text-slate-400 mt-2 text-center">Seret foto untuk menggeser · Cubit layar (HP) atau scroll (PC) untuk zoom · Pakai <strong class="text-slate-200">Tukar Slot</strong> untuk pindah posisi.</p>
+        </div>
+
+        <!-- Template Strip (SmartAlbums Layout Chooser) -->
+        <div class="panel rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">Pilihan Layout:</span>
+              <div id="tpl-filter-pills" class="flex items-center gap-1 flex-wrap"></div>
+            </div>
+            <button id="btn-shuffle-photos" type="button" class="text-[11px] text-slate-300 hover:text-white flex items-center gap-1">
+              <i data-lucide="dices" class="w-3.5 h-3.5 text-pink-400"></i> Acak Urutan Foto
+            </button>
+          </div>
+          <div id="tpl-gallery" class="flex gap-2 overflow-x-auto thin-scroll pb-1.5" style="-webkit-overflow-scrolling: touch;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SPLITTER MODE ==================== -->
+    <section id="view-splitter" class="hidden grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- Left Controls -->
+      <aside class="lg:col-span-4 space-y-3 order-2 lg:order-1">
+        <div class="panel rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">1. Foto Sumber</h2>
+            <button id="btn-load-sample-split" type="button" class="text-[11px] text-pink-400 hover:text-pink-300 font-medium">Muat Contoh</button>
+          </div>
+          <div id="split-dropzone" class="border-2 border-dashed border-[#2d3548] rounded-xl p-4 text-center cursor-pointer hover:border-pink-500/60 transition">
+            <input id="split-file-input" type="file" accept="image/*" class="hidden" />
+            <i data-lucide="upload-cloud" class="w-6 h-6 text-slate-400 mx-auto mb-1.5"></i>
+            <p class="text-xs font-medium text-slate-200">Klik atau seret 1 foto ke sini</p>
+            <p id="split-file-info" class="text-[11px] text-slate-400 mt-0.5">JPG, PNG, WebP</p>
+          </div>
+        </div>
+
+        <div class="panel rounded-2xl p-4 space-y-3">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">2. Ukuran Tile Instagram</h2>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-ratio="3:4" class="ratio-btn btn-subtle btn-active rounded-xl p-2 text-center">
+              <div class="text-xs font-bold">3:4</div>
+              <div class="text-[9px] text-slate-300 mt-0.5">1080×1440</div>
+            </button>
+            <button type="button" data-ratio="4:5" class="ratio-btn btn-subtle rounded-xl p-2 text-center">
+              <div class="text-xs font-bold">4:5</div>
+              <div class="text-[9px] text-slate-400 mt-0.5">1080×1350</div>
+            </button>
+            <button type="button" data-ratio="1:1" class="ratio-btn btn-subtle rounded-xl p-2 text-center">
+              <div class="text-xs font-bold">1:1</div>
+              <div class="text-[9px] text-slate-400 mt-0.5">1080×1080</div>
+            </button>
+          </div>
+          <p id="ratio-note" class="text-[11px] text-slate-400 leading-relaxed">
+            Cocok 1:1 dengan tampilan grid profil IG terbaru (tanpa terpotong saat upload langsung dari aplikasi IG).
+          </p>
+        </div>
+
+        <div class="panel rounded-2xl p-4 space-y-3">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">3. Susunan Grid</h2>
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" data-grid="3x1" class="grid-btn btn-subtle rounded-lg py-1.5 text-xs font-semibold">3×1</button>
+            <button type="button" data-grid="3x2" class="grid-btn btn-subtle rounded-lg py-1.5 text-xs font-semibold">3×2</button>
+            <button type="button" data-grid="3x3" class="grid-btn btn-subtle btn-active rounded-lg py-1.5 text-xs font-semibold">3×3</button>
+            <button type="button" data-grid="3x4" class="grid-btn btn-subtle rounded-lg py-1.5 text-xs font-semibold">3×4</button>
+          </div>
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <label for="split-cols" class="text-[11px] text-slate-400 flex justify-between">
+                <span>Kolom</span><span id="split-cols-val" class="text-white font-semibold">3</span>
+              </label>
+              <input id="split-cols" type="range" min="1" max="5" value="3" class="w-full mt-1" />
+            </div>
+            <div>
+              <label for="split-rows" class="text-[11px] text-slate-400 flex justify-between">
+                <span>Baris</span><span id="split-rows-val" class="text-white font-semibold">3</span>
+              </label>
+              <input id="split-rows" type="range" min="1" max="5" value="3" class="w-full mt-1" />
+            </div>
+          </div>
+          <div class="rounded-lg bg-[#0f1219] border border-[#242936] px-3 py-2 flex items-center justify-between text-[11px]">
+            <span class="text-slate-400">Kanvas Total</span>
+            <span id="split-total-dim" class="font-mono text-slate-200 font-semibold">3240 × 4320 px (9 post)</span>
+          </div>
+        </div>
+
+        <div class="panel rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">4. Posisi &amp; Export</h2>
+            <button id="btn-reset-pan" type="button" class="text-[11px] text-slate-400 hover:text-white flex items-center gap-1">
+              <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Reset
+            </button>
+          </div>
+          <div>
+            <label for="split-zoom" class="text-[11px] text-slate-400 flex justify-between">
+              <span>Zoom</span><span id="split-zoom-val" class="text-white font-semibold">100%</span>
+            </label>
+            <input id="split-zoom" type="range" min="100" max="300" value="100" class="w-full mt-1" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="toggle-numbers" type="checkbox" checked class="rounded accent-pink-600 w-3.5 h-3.5" />
+              <span>Urutan Upload</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="toggle-safezone" type="checkbox" checked class="rounded accent-pink-600 w-3.5 h-3.5" />
+              <span>Area Aman 3:4</span>
+            </label>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span>Resolusi per Tile</span>
+            <select id="split-scale" class="bg-[#0f1219] border border-[#2c3345] rounded-lg px-2 py-1 text-xs text-pink-300 font-semibold outline-none focus:border-pink-500">
+              <option value="2" selected>2× (HD)</option>
+              <option value="1">1× (IG)</option>
+            </select>
+          </div>
+          <button id="btn-download-zip" type="button" class="w-full ig-gradient hover:opacity-95 text-white font-semibold text-xs py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition cursor-pointer">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Download Semua (ZIP)</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Right Preview -->
+      <div class="lg:col-span-8 space-y-4 order-1 lg:order-2">
+        <div class="panel rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-semibold text-slate-200">Preview Grid Profil</span>
+            <span class="text-[11px] text-slate-400">#1 diunggah paling awal (kanan bawah)</span>
+          </div>
+          <div class="canvas-stage rounded-xl p-4 flex items-center justify-center min-h-[340px] max-h-[60vh] overflow-hidden select-none">
+            <div id="split-canvas-wrap" class="touch-canvas relative max-w-full max-h-full shadow-2xl rounded overflow-hidden cursor-grab active:cursor-grabbing">
+              <canvas id="split-preview-canvas" class="block max-w-full max-h-[54vh] w-auto h-auto"></canvas>
+              <div id="split-grid-overlay" class="pointer-events-none absolute inset-0"></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-semibold text-slate-200">Unduh Satuan</h3>
+            <button id="btn-generate-tiles" type="button" class="text-[11px] text-pink-400 hover:text-pink-300 font-medium">Perbarui</button>
+          </div>
+          <div id="split-tiles-grid" class="grid grid-cols-3 gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Sticky Quick Bar -->
+  <div id="mobile-action-bar" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#12151d]/95 backdrop-blur border-t border-[#242936] px-3 py-2 flex items-center justify-between gap-2">
+    <button id="mob-btn-add" type="button" class="flex-1 btn-subtle rounded-xl py-2 text-[11px] font-medium text-slate-200 flex flex-col items-center gap-0.5">
+      <i data-lucide="image-plus" class="w-4 h-4"></i>
+      <span>Foto</span>
+    </button>
+    <button id="mob-btn-mode" type="button" class="flex-1 btn-subtle rounded-xl py-2 text-[11px] font-medium text-slate-200 flex flex-col items-center gap-0.5">
+      <i data-lucide="arrow-left-right" class="w-4 h-4 text-pink-400"></i>
+      <span id="mob-mode-label">Tukar</span>
+    </button>
+    <button id="mob-btn-shuffle" type="button" class="flex-1 btn-subtle rounded-xl py-2 text-[11px] font-medium text-slate-200 flex flex-col items-center gap-0.5">
+      <i data-lucide="shuffle" class="w-4 h-4 text-pink-300"></i>
+      <span>Acak</span>
+    </button>
+    <button id="mob-btn-export" type="button" class="flex-[1.3] ig-gradient rounded-xl py-2 text-[11px] font-semibold text-white flex flex-col items-center gap-0.5">
+      <i data-lucide="download" class="w-4 h-4"></i>
+      <span>Export 2×</span>
+    </button>
+  </div>
+
+  <!-- Install PWA Guide Modal -->
+  <div id="install-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="panel rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl border border-[#32394b]">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl ig-gradient flex items-center justify-center shrink-0">
+            <i data-lucide="layout-grid" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white">Install InstaGrid Studio</h3>
+            <p class="text-[11px] text-slate-400">Pasang di layar beranda HP</p>
+          </div>
+        </div>
+        <button id="btn-close-install-modal" type="button" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="install-android-note" class="space-y-2 text-xs text-slate-300 leading-relaxed bg-[#0f1219] border border-[#242936] rounded-xl p-3.5">
+        <p class="font-semibold text-white">Android (Chrome / Edge):</p>
+        <ol class="list-decimal list-inside space-y-1 text-[11px] text-slate-300">
+          <li>Ketuk ikon menu <strong>⋮</strong> di pojok kanan atas browser.</li>
+          <li>Pilih <strong>Tambahkan ke layar utama</strong> / <strong>Install aplikasi</strong>.</li>
+          <li>Konfirmasi <strong>Install</strong>—ikon muncul di layar beranda.</li>
+        </ol>
+      </div>
+
+      <div class="space-y-2 text-xs text-slate-300 leading-relaxed bg-[#0f1219] border border-[#242936] rounded-xl p-3.5">
+        <p class="font-semibold text-white">iPhone / iPad (Safari):</p>
+        <ol class="list-decimal list-inside space-y-1 text-[11px] text-slate-300">
+          <li>Ketuk tombol <strong>Bagikan (Share)</strong> di bar bawah Safari.</li>
+          <li>Geser ke bawah dan pilih <strong>Tambah ke Layar Utama</strong>.</li>
+          <li>Ketuk <strong>Tambah</strong> di pojok kanan atas.</li>
+        </ol>
+      </div>
+
+      <button id="btn-ok-install-modal" type="button" class="w-full ig-gradient text-white font-semibold text-xs py-2.5 rounded-xl">Mengerti</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast-container" class="fixed bottom-20 lg:bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // Instagram Sizes (verified 2026 specs)
+    // =========================================================================
+    const RATIOS = {
+      '3:4': { w: 1080, h: 1440, note: 'Cocok 1:1 dengan tampilan grid profil IG terbaru (tanpa terpotong saat upload langsung dari aplikasi IG).' },
+      '4:5': { w: 1080, h: 1350, note: 'Ukuran paling aman untuk feed & scheduler API. Di grid profil 3:4, sekitar 34 px kiri & kanan sedikit terpotong.' },
+      '1:1': { w: 1080, h: 1080, note: 'Rasio persegi klasik untuk katalog/arsip. Di grid profil 3:4, sisi kiri & kanan terpotong sekitar 135 px.' },
+      '9:16': { w: 1080, h: 1920, note: 'Ukuran penuh Instagram Story & Reels.' }
+    };
+
+    // =========================================================================
+    // SmartAlbums-Style Template Library (normalized [x, y, w, h] in 0..1)
+    // =========================================================================
+    const TEMPLATES = [
+      // --- 1 Foto ---
+      { id: '1-full', count: 1, name: 'Full Bleed Frame', rects: [[0,0,1,1]] },
+
+      // --- 2 Foto ---
+      { id: '2-cols', count: 2, name: '2 Kolom Seimbang', rects: [[0,0,0.5,1],[0.5,0,0.5,1]] },
+      { id: '2-rows', count: 2, name: '2 Baris Seimbang', rects: [[0,0,1,0.5],[0,0.5,1,0.5]] },
+      { id: '2-left-hero', count: 2, name: 'Hero Kiri 65/35', rects: [[0,0,0.65,1],[0.65,0,0.35,1]] },
+      { id: '2-right-hero', count: 2, name: 'Hero Kanan 35/65', rects: [[0,0,0.35,1],[0.35,0,0.65,1]] },
+      { id: '2-top-hero', count: 2, name: 'Hero Atas 65/35', rects: [[0,0,1,0.65],[0,0.65,1,0.35]] },
+      { id: '2-bot-hero', count: 2, name: 'Hero Bawah 35/65', rects: [[0,0,1,0.35],[0,0.35,1,0.65]] },
+
+      // --- 3 Foto ---
+      { id: '3-hero-top', count: 3, name: 'Hero Atas + 2 Bawah', rects: [[0,0,1,0.58],[0,0.58,0.5,0.42],[0.5,0.58,0.5,0.42]] },
+      { id: '3-hero-bot', count: 3, name: '2 Atas + Hero Bawah', rects: [[0,0,0.5,0.42],[0.5,0,0.5,0.42],[0,0.42,1,0.58]] },
+      { id: '3-hero-left', count: 3, name: 'Hero Kiri + 2 Kanan', rects: [[0,0,0.56,1],[0.56,0,0.44,0.5],[0.56,0.5,0.44,0.5]] },
+      { id: '3-hero-right', count: 3, name: '2 Kiri + Hero Kanan', rects: [[0,0,0.44,0.5],[0,0.5,0.44,0.5],[0.44,0,0.56,1]] },
+      { id: '3-rows', count: 3, name: '3 Baris Sinematik', rects: [[0,0,1,1/3],[0,1/3,1,1/3],[0,2/3,1,1/3]] },
+      { id: '3-cols', count: 3, name: '3 Kolom Vertikal', rects: [[0,0,1/3,1],[1/3,0,1/3,1],[2/3,0,1/3,1]] },
+      { id: '3-asym-1', count: 3, name: 'Editorial Asimetris', rects: [[0,0,0.62,0.55],[0.62,0,0.38,0.55],[0,0.55,1,0.45]] },
+
+      // --- 4 Foto ---
+      { id: '4-grid', count: 4, name: 'Grid 2×2 Klasik', rects: [[0,0,0.5,0.5],[0.5,0,0.5,0.5],[0,0.5,0.5,0.5],[0.5,0.5,0.5,0.5]] },
+      { id: '4-hero-top', count: 4, name: 'Hero Atas + 3 Bawah', rects: [[0,0,1,0.62],[0,0.62,1/3,0.38],[1/3,0.62,1/3,0.38],[2/3,0.62,1/3,0.38]] },
+      { id: '4-hero-bot', count: 4, name: '3 Atas + Hero Bawah', rects: [[0,0,1/3,0.38],[1/3,0,1/3,0.38],[2/3,0,1/3,0.38],[0,0.38,1,0.62]] },
+      { id: '4-hero-left', count: 4, name: 'Hero Kiri + 3 Kanan', rects: [[0,0,0.62,1],[0.62,0,0.38,1/3],[0.62,1/3,0.38,1/3],[0.62,2/3,0.38,1/3]] },
+      { id: '4-hero-right', count: 4, name: '3 Kiri + Hero Kanan', rects: [[0,0,0.38,1/3],[0,1/3,0.38,1/3],[0,2/3,0.38,1/3],[0.38,0,0.62,1]] },
+      { id: '4-mag-1', count: 4, name: 'Majalah Diagonal', rects: [[0,0,0.62,0.5],[0.62,0,0.38,0.5],[0,0.5,0.38,0.5],[0.38,0.5,0.62,0.5]] },
+      { id: '4-mag-2', count: 4, name: 'Majalah Tinggi Kiri', rects: [[0,0,0.5,0.68],[0.5,0,0.5,0.34],[0.5,0.34,0.5,0.66],[0,0.68,0.5,0.32]] },
+      { id: '4-rows', count: 4, name: '4 Baris Film Strip', rects: [[0,0,1,0.25],[0,0.25,1,0.25],[0,0.5,1,0.25],[0,0.75,1,0.25]] },
+
+      // --- 5 Foto ---
+      { id: '5-2-3', count: 5, name: '2 Atas + 3 Bawah', rects: [[0,0,0.5,0.56],[0.5,0,0.5,0.56],[0,0.56,1/3,0.44],[1/3,0.56,1/3,0.44],[2/3,0.56,1/3,0.44]] },
+      { id: '5-3-2', count: 5, name: '3 Atas + 2 Bawah', rects: [[0,0,1/3,0.44],[1/3,0,1/3,0.44],[2/3,0,1/3,0.44],[0,0.44,0.5,0.56],[0.5,0.44,0.5,0.56]] },
+      { id: '5-hero-mid', count: 5, name: 'Hero Tengah + 4', rects: [[0,0,0.5,0.27],[0.5,0,0.5,0.27],[0,0.27,1,0.46],[0,0.73,0.5,0.27],[0.5,0.73,0.5,0.27]] },
+      { id: '5-hero-l', count: 5, name: 'Hero Kiri + 4 Kanan', rects: [[0,0,0.52,1],[0.52,0,0.24,0.5],[0.76,0,0.24,0.5],[0.52,0.5,0.24,0.5],[0.76,0.5,0.24,0.5]] },
+      { id: '5-hero-t', count: 5, name: 'Hero Atas + 2×2', rects: [[0,0,1,0.46],[0,0.46,0.5,0.27],[0.5,0.46,0.5,0.27],[0,0.73,0.5,0.27],[0.5,0.73,0.5,0.27]] },
+      { id: '5-asym', count: 5, name: 'Editorial 1-2-2', rects: [[0,0,0.6,0.36],[0.6,0,0.4,0.36],[0,0.36,0.4,0.32],[0.4,0.36,0.6,0.32],[0,0.68,1,0.32]] },
+
+      // --- 6 Foto ---
+      { id: '6-2x3', count: 6, name: 'Grid 2×3', rects: [[0,0,0.5,1/3],[0.5,0,0.5,1/3],[0,1/3,0.5,1/3],[0.5,1/3,0.5,1/3],[0,2/3,0.5,1/3],[0.5,2/3,0.5,1/3]] },
+      { id: '6-3x2', count: 6, name: 'Grid 3×2', rects: [[0,0,1/3,0.5],[1/3,0,1/3,0.5],[2/3,0,1/3,0.5],[0,0.5,1/3,0.5],[1/3,0.5,1/3,0.5],[2/3,0.5,1/3,0.5]] },
+      { id: '6-1-2-3', count: 6, name: 'Album 1-2-3', rects: [[0,0,1,0.40],[0,0.40,0.5,0.32],[0.5,0.40,0.5,0.32],[0,0.72,1/3,0.28],[1/3,0.72,1/3,0.28],[2/3,0.72,1/3,0.28]] },
+      { id: '6-hero-l', count: 6, name: 'Hero Kiri Besar + 5', rects: [[0,0,0.6,0.6],[0.6,0,0.4,0.3],[0.6,0.3,0.4,0.3],[0,0.6,1/3,0.4],[1/3,0.6,1/3,0.4],[2/3,0.6,1/3,0.4]] },
+      { id: '6-mag-3', count: 6, name: 'Majalah 2-1-3', rects: [[0,0,0.5,0.30],[0.5,0,0.5,0.30],[0,0.30,1,0.40],[0,0.70,1/3,0.30],[1/3,0.70,1/3,0.30],[2/3,0.70,1/3,0.30]] },
+
+      // --- 7 Foto ---
+      { id: '7-2-3-2', count: 7, name: 'Album 2-3-2', rects: [[0,0,0.5,0.34],[0.5,0,0.5,0.34],[0,0.34,1/3,0.32],[1/3,0.34,1/3,0.32],[2/3,0.34,1/3,0.32],[0,0.66,0.5,0.34],[0.5,0.66,0.5,0.34]] },
+      { id: '7-1-3-3', count: 7, name: 'Hero Atas + 6 Grid', rects: [[0,0,1,0.42],[0,0.42,1/3,0.29],[1/3,0.42,1/3,0.29],[2/3,0.42,1/3,0.29],[0,0.71,1/3,0.29],[1/3,0.71,1/3,0.29],[2/3,0.71,1/3,0.29]] },
+
+      // --- 8 Foto ---
+      { id: '8-2x4', count: 8, name: 'Grid 2×4', rects: [[0,0,0.5,0.25],[0.5,0,0.5,0.25],[0,0.25,0.5,0.25],[0.5,0.25,0.5,0.25],[0,0.5,0.5,0.25],[0.5,0.5,0.5,0.25],[0,0.75,0.5,0.25],[0.5,0.75,0.5,0.25]] },
+      { id: '8-3-2-3', count: 8, name: 'Album 3-2-3', rects: [[0,0,1/3,0.30],[1/3,0,1/3,0.30],[2/3,0,1/3,0.30],[0,0.30,0.5,0.40],[0.5,0.30,0.5,0.40],[0,0.70,1/3,0.30],[1/3,0.70,1/3,0.30],[2/3,0.70,1/3,0.30]] },
+
+      // --- 9 Foto ---
+      { id: '9-3x3', count: 9, name: 'Grid 3×3 Klasik', rects: Array.from({length:9},(_,i)=>[(i%3)/3,Math.floor(i/3)/3,1/3,1/3]) },
+      { id: '9-hero-c', count: 9, name: 'Hero + 8 Mini', rects: [[0,0,0.5,0.5],[0.5,0,0.25,0.25],[0.75,0,0.25,0.25],[0.5,0.25,0.25,0.25],[0.75,0.25,0.25,0.25],[0,0.5,0.25,0.5],[0.25,0.5,0.25,0.5],[0.5,0.5,0.25,0.5],[0.75,0.5,0.25,0.5]] },
+      { id: '9-4-1-4', count: 9, name: 'Banner Tengah + 8', rects: [[0,0,0.25,0.28],[0.25,0,0.25,0.28],[0.5,0,0.25,0.28],[0.75,0,0.25,0.28],[0,0.28,1,0.44],[0,0.72,0.25,0.28],[0.25,0.72,0.25,0.28],[0.5,0.72,0.25,0.28],[0.75,0.72,0.25,0.28]] }
+    ];
+
+    // =========================================================================
+    // State
+    // =========================================================================
+    const state = {
+      smart: {
+        photos: [],        // { id, img, zoom, panX, panY, name }
+        ratio: '3:4',
+        templateId: '4-mag-1',
+        filterCount: 'all', // 'all' or number
+        gap: 14,
+        padding: 14,
+        radius: 4,
+        bg: '#ffffff',
+        format: 'image/jpeg',
+        exportScale: 2,
+        interactMode: 'pan', // 'pan' = geser & zoom langsung, 'swap' = tukar posisi slot
+        selectedSlot: 0,     // default slot 0 selected so controls are ready
+        dragging: false,
+        dragSlot: null,
+        lastX: 0,
+        lastY: 0,
+        lastRectsPx: []     // cached pixel rects for hit-testing clicks
+      },
+      split: {
+        img: null,
+        ratio: '3:4',
+        cols: 3,
+        rows: 3,
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+        showNumbers: true,
+        showSafezone: true,
+        format: 'image/jpeg',
+        quality: 0.92,
+        exportScale: 2,
+        dragging: false,
+        lastX: 0,
+        lastY: 0
+      }
+    };
+
+    // =========================================================================
+    // Toast
+    // =========================================================================
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const cls = type === 'success'
+        ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200'
+        : type === 'error'
+          ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+          : 'bg-[#1a1f2c]/95 border-[#384056] text-slate-100';
+      el.className = `toast-enter pointer-events-auto border px-3.5 py-2.5 rounded-xl text-xs font-medium shadow-xl ${cls}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2600);
+    }
+
+    // =========================================================================
+    // Procedural Sample Photos (Zero External URLs)
+    // =========================================================================
+    function makeSampleImage(palette, title, sub, w = 1200, h = 1500) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, palette[0]);
+      g.addColorStop(0.55, palette[1]);
+      g.addColorStop(1, palette[2]);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      // Soft decorative sun/lens bokeh
+      ctx.beginPath();
+      ctx.arc(w * 0.5, h * 0.44, w * 0.24, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      ctx.fill();
+
+      // Subtle horizon ridge
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.72);
+      ctx.bezierCurveTo(w * 0.3, h * 0.60, w * 0.68, h * 0.78, w, h * 0.65);
+      ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.font = `700 ${Math.round(w * 0.14)}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(title, w / 2, h * 0.47);
+      ctx.fillStyle = 'rgba(255,255,255,0.72)';
+      ctx.font = `500 ${Math.round(w * 0.045)}px Inter, sans-serif`;
+      ctx.fillText(sub, w / 2, h * 0.55);
+
+      return c.toDataURL('image/jpeg', 0.9);
+    }
+
+    function loadSampleSmartPhotos(cb) {
+      const specs = [
+        [['#2d3561', '#c05c7e', '#f3826f'], '01', 'CONTOH FOTO'],
+        [['#134e5e', '#3b8d99', '#71b280'], '02', 'MOMEN UTAMA'],
+        [['#4a235a', '#8e44ad', '#e67e22'], '03', 'PORTRAIT'],
+        [['#232526', '#6b5b53', '#c8a97e'], '04', 'EDITORIAL'],
+        [['#1d2b64', '#5b6ea6', '#f8cdda'], '05', 'DETAIL'],
+        [['#3d1e2b', '#8d4357', '#d8a48f'], '06', 'SUASANA']
+      ];
+      const loaded = [];
+      let done = 0;
+      specs.forEach((s, i) => {
+        const img = new Image();
+        img.onload = () => {
+          loaded[i] = { id: `sample-${i}`, img, zoom: 1, panX: 0, panY: 0, name: `Contoh ${i + 1}` };
+          done++;
+          if (done === specs.length) {
+            state.smart.photos = loaded.slice(0, 4); // Start cleanly with 4 photos so 4-slot mag layout shines
+            state.smart.allSamples = loaded;
+            state.smart.templateId = '4-mag-1';
+            state.smart.filterCount = 'all';
+            state.smart.selectedSlot = 0;
+            updateSlotInspector();
+            if (cb) cb();
+          }
+        };
+        img.src = makeSampleImage(s[0], s[1], s[2]);
+      });
+    }
+
+    // =========================================================================
+    // Geometry Helper
+    // =========================================================================
+    function computeCoverRect(img, targetW, targetH, zoom = 1, panX = 0, panY = 0) {
+      const imgRatio = img.naturalWidth / img.naturalHeight;
+      const tgtRatio = targetW / targetH;
+      let baseW, baseH;
+      if (imgRatio > tgtRatio) {
+        baseH = targetH;
+        baseW = baseH * imgRatio;
+      } else {
+        baseW = targetW;
+        baseH = baseW / imgRatio;
+      }
+      const drawW = baseW * zoom;
+      const drawH = baseH * zoom;
+      const maxShiftX = Math.max(0, (drawW - targetW) / 2);
+      const maxShiftY = Math.max(0, (drawH - targetH) / 2);
+      const dx = (targetW - drawW) / 2 + panX * maxShiftX;
+      const dy = (targetH - drawH) / 2 + panY * maxShiftY;
+      return { dx, dy, drawW, drawH, maxShiftX, maxShiftY };
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function getActiveTemplate() {
+      return TEMPLATES.find((t) => t.id === state.smart.templateId) || TEMPLATES[0];
+    }
+
+    function getFilteredTemplates() {
+      if (state.smart.filterCount === 'all') return TEMPLATES;
+      return TEMPLATES.filter((t) => t.count === state.smart.filterCount);
+    }
+
+    // =========================================================================
+    // Smart Layout Rendering
+    // =========================================================================
+    function renderSmartCanvas(targetCanvas, scale = 0.62, showSelection = true) {
+      const spec = RATIOS[state.smart.ratio];
+      const cw = Math.round(spec.w * scale);
+      const ch = Math.round(spec.h * scale);
+      targetCanvas.width = cw;
+      targetCanvas.height = ch;
+      const ctx = targetCanvas.getContext('2d');
+
+      ctx.fillStyle = state.smart.bg;
+      ctx.fillRect(0, 0, cw, ch);
+
+      const tpl = getActiveTemplate();
+      const pad = state.smart.padding * scale;
+      const gap = state.smart.gap * scale;
+      const halfGap = gap / 2;
+      const rad = state.smart.radius * scale;
+      const innerW = cw - pad * 2;
+      const innerH = ch - pad * 2;
+
+      const rectsPx = [];
+
+      tpl.rects.forEach((norm, idx) => {
+        const [nx, ny, nw, nh] = norm;
+        const leftGap = nx > 0.001 ? halfGap : 0;
+        const rightGap = (nx + nw) < 0.999 ? halfGap : 0;
+        const topGap = ny > 0.001 ? halfGap : 0;
+        const botGap = (ny + nh) < 0.999 ? halfGap : 0;
+
+        const x = pad + nx * innerW + leftGap;
+        const y = pad + ny * innerH + topGap;
+        const w = Math.max(2, nw * innerW - leftGap - rightGap);
+        const h = Math.max(2, nh * innerH - topGap - botGap);
+        rectsPx.push({ x, y, w, h, idx });
+
+        ctx.save();
+        drawRoundedRect(ctx, x, y, w, h, rad);
+        ctx.clip();
+
+        const photo = state.smart.photos[idx];
+        if (photo && photo.img && photo.img.complete && photo.img.naturalWidth > 0) {
+          const r = computeCoverRect(photo.img, w, h, photo.zoom, photo.panX, photo.panY);
+          ctx.drawImage(photo.img, x + r.dx, y + r.dy, r.drawW, r.drawH);
+        } else {
+          ctx.fillStyle = '#202532';
+          ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = '#64748b';
+          ctx.font = `600 ${Math.max(12, Math.round(Math.min(w, h) * 0.14))}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`+${idx + 1}`, x + w / 2, y + h / 2);
+        }
+        ctx.restore();
+
+        // Selection ring on preview
+        if (showSelection && state.smart.selectedSlot === idx) {
+          ctx.save();
+          drawRoundedRect(ctx, x + 2, y + 2, w - 4, h - 4, rad);
+          ctx.strokeStyle = '#dd2a7b';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+
+      if (showSelection) {
+        state.smart.lastRectsPx = rectsPx;
+      }
+
+      document.getElementById('active-tpl-name').textContent = `${tpl.name} (${tpl.count} slot)`;
+      document.getElementById('smart-dim-badge').textContent = `${spec.w * state.smart.exportScale}×${spec.h * state.smart.exportScale} px`;
+      document.getElementById('smart-gap-val').textContent = `${state.smart.gap} px`;
+      document.getElementById('smart-padding-val').textContent = `${state.smart.padding} px`;
+      document.getElementById('smart-radius-val').textContent = `${state.smart.radius} px`;
+      document.getElementById('smart-photo-count').textContent = state.smart.photos.length;
+    }
+
+    function renderFilterPills() {
+      const container = document.getElementById('tpl-filter-pills');
+      container.innerHTML = '';
+      const counts = ['all', 2, 3, 4, 5, 6, 7, 8, 9];
+      counts.forEach((c) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const active = state.smart.filterCount === c;
+        btn.className = `px-2 py-0.5 rounded-full text-[11px] font-medium border transition ${active ? 'btn-active' : 'bg-[#1e2330] border-[#2c3345] text-slate-400 hover:text-white'}`;
+        btn.textContent = c === 'all' ? 'Semua' : `${c} Foto`;
+        btn.addEventListener('click', () => {
+          state.smart.filterCount = c;
+          renderFilterPills();
+          renderTemplateGallery();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderTemplateGallery() {
+      const gallery = document.getElementById('tpl-gallery');
+      gallery.innerHTML = '';
+      const list = getFilteredTemplates();
+      list.forEach((tpl) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `tpl-card shrink-0 rounded-xl p-1.5 flex flex-col items-center gap-1 w-[74px] ${tpl.id === state.smart.templateId ? 'active' : ''}`;
+        card.title = `${tpl.name} (${tpl.count} foto)`;
+
+        // Mini SVG wireframe preview
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('viewBox', '0 0 100 130');
+        svg.setAttribute('class', 'w-[54px] h-[70px] rounded');
+
+        const bgRect = document.createElementNS(svgNS, 'rect');
+        bgRect.setAttribute('width', '100'); bgRect.setAttribute('height', '130');
+        bgRect.setAttribute('rx', '6'); bgRect.setAttribute('fill', '#0f1219');
+        svg.appendChild(bgRect);
+
+        tpl.rects.forEach(([nx, ny, nw, nh]) => {
+          const r = document.createElementNS(svgNS, 'rect');
+          const pad = 4, g = 3;
+          r.setAttribute('x', pad + nx * (100 - pad * 2) + g / 2);
+          r.setAttribute('y', pad + ny * (130 - pad * 2) + g / 2);
+          r.setAttribute('width', Math.max(4, nw * (100 - pad * 2) - g));
+          r.setAttribute('height', Math.max(4, nh * (130 - pad * 2) - g));
+          r.setAttribute('rx', '3');
+          r.setAttribute('fill', tpl.id === state.smart.templateId ? '#dd2a7b' : '#4a556f');
+          svg.appendChild(r);
+        });
+
+        const lbl = document.createElement('span');
+        lbl.className = 'text-[9px] text-slate-300 truncate w-full text-center font-medium';
+        lbl.textContent = `${tpl.count}·${tpl.name.split(' ')[0]}`;
+
+        card.appendChild(svg);
+        card.appendChild(lbl);
+        card.addEventListener('click', () => {
+          state.smart.templateId = tpl.id;
+          state.smart.selectedSlot = null;
+          updateSlotInspector();
+          renderTemplateGallery();
+          renderSmartCanvas(document.getElementById('smart-preview-canvas'));
+        });
+        gallery.appendChild(card);
+      });
+    }
+
+    function renderSmartTray() {
+      const tray = document.getElementById('smart-tray');
+      tray.innerHTML = '';
+      state.smart.photos.forEach((p, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = `relative shrink-0 w-11 h-14 rounded-lg overflow-hidden border-2 cursor-pointer ${state.smart.selectedSlot === idx ? 'border-pink-500' : 'border-[#2c3345]'}`;
+        wrap.title = `Slot #${idx + 1}`;
+        const im = document.createElement('img');
+        im.src = p.img.src;
+        im.className = 'w-full h-full object-cover';
+        const num = document.createElement('span');
+        num.className = 'absolute bottom-0 right-0 px-1 bg-black/75 text-[9px] font-bold text-white rounded-tl';
+        num.textContent = idx + 1;
+        wrap.appendChild(im);
+        wrap.appendChild(num);
+        wrap.addEventListener('click', () => handleSlotClick(idx));
+        tray.appendChild(wrap);
+      });
+    }
+
+    function handleSlotClick(idx) {
+      const prev = state.smart.selectedSlot;
+      if (state.smart.interactMode === 'swap') {
+        if (prev !== null && prev !== idx && state.smart.photos[prev] && state.smart.photos[idx]) {
+          const tmp = state.smart.photos[prev];
+          state.smart.photos[prev] = state.smart.photos[idx];
+          state.smart.photos[idx] = tmp;
+          state.smart.selectedSlot = null;
+          showToast(`Posisi foto #${prev + 1} ↔ #${idx + 1} ditukar`, 'success');
+        } else {
+          state.smart.selectedSlot = (prev === idx) ? null : idx;
+        }
+      } else {
+        state.smart.selectedSlot = idx;
+      }
+      updateSlotInspector();
+      renderSmartTray();
+      renderSmartCanvas(document.getElementById('smart-preview-canvas'));
+    }
+
+    function updateSlotInspector() {
+      const box = document.getElementById('slot-inspector');
+      const idx = state.smart.selectedSlot;
+      if (idx === null || !state.smart.photos[idx]) {
+        box.classList.add('hidden');
+        return;
+      }
+      const p = state.smart.photos[idx];
+      box.classList.remove('hidden');
+      document.getElementById('slot-edit-idx').textContent = idx + 1;
+      document.getElementById('slot-zoom').value = Math.round(p.zoom * 100);
+      document.getElementById('slot-zoom-val').textContent = `${Math.round(p.zoom * 100)}%`;
+      document.getElementById('slot-panx').value = Math.round(p.panX * 100);
+      document.getElementById('slot-pany').value = Math.round(p.panY * 100);
+    }
+
+    function cycleTemplate(dir = 1) {
+      const list = getFilteredTemplates();
+      if (!list.length) return;
+      const curIdx = list.findIndex((t) => t.id === state.smart.templateId);
+      const nextIdx = (curIdx + dir + list.length) % list.length;
+      state.smart.templateId = list[nextIdx].id;
+      state.smart.selectedSlot = null;
+      updateSlotInspector();
+      renderTemplateGallery();
+      renderSmartCanvas(document.getElementById('smart-preview-canvas'));
+    }
+
+    function shuffleTemplate() {
+      const list = getFilteredTemplates();
+      if (list.length <= 1) return;
+      let pick;
+      do {
+        pick = list[Math.floor(Math.random() * list.length)];
+      } while (pick.id === state.smart.templateId);
+      state.smart.templateId = pick.id;
+      state.smart.selectedSlot = null;
+      updateSlotInspector();
+      renderTemplateGallery();
+      renderSmartCanvas(document.getElementById('smart-preview-canvas'));
+    }
+
+    function exportSmartImage() {
+      const sc = state.smart.exportScale;
+      const temp = document.createElement('canvas');
+      renderSmartCanvas(temp, sc, false);
+      const fmt = state.smart.format;
+      const ext = fmt === 'image/png' ? 'png' : 'jpg';
+      const spec = RATIOS[state.smart.ratio];
+      temp.toBlob((blob) => {
+        triggerDownload(blob, `instagrid-smart-${state.smart.ratio.replace(':', 'x')}-${sc}x-${Date.now()}.${ext}`);
+        showToast(`Diunduh ${spec.w * sc}×${spec.h * sc} px (${sc}×)!`, 'success');
+      }, fmt, fmt === 'image/jpeg' ? 0.94 : undefined);
+    }
+
+    function handleSmartFiles(fileList) {
+      const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+      if (!files.length) return showToast('Pilih file gambar valid (JPG/PNG/WebP)', 'error');
+      let done = 0;
+      const added = [];
+      files.forEach((f, i) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            added[i] = { id: `u-${Date.now()}-${i}`, img, zoom: 1, panX: 0, panY: 0, name: f.name };
+            done++;
+            if (done === files.length) {
+              state.smart.photos = added;
+              // Auto-pick best matching template like Pixellu SmartAlbums!
+              const match = TEMPLATES.filter((t) => t.count === Math.min(added.length, 9));
+              if (match.length) {
+                state.smart.filterCount = Math.min(added.length, 9);
+                state.smart.templateId = match[0].id;
+              }
+              state.smart.selectedSlot = 0;
+              updateSlotInspector();
+              renderFilterPills();
+              renderTemplateGallery();
+              renderSmartTray();
+              renderSmartCanvas(document.getElementById('smart-preview-canvas'));
+              showToast(`${added.length} foto dimuat & template disesuaikan otomatis!`, 'success');
+            }
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(f);
+      });
+    }
+
+    // =========================================================================
+    // Splitter Rendering
+    // =========================================================================
+    function getSplitGeometry() {
+      const spec = RATIOS[state.split.ratio];
+      return { tileW: spec.w, tileH: spec.h, totalW: spec.w * state.split.cols, totalH: spec.h * state.split.rows };
+    }
+
+    function renderSplitPreview() {
+      const img = state.split.img;
+      const canvas = document.getElementById('split-preview-canvas');
+      const { totalW, totalH } = getSplitGeometry();
+      const count = state.split.cols * state.split.rows;
+      const sc = state.split.exportScale;
+      document.getElementById('split-total-dim').textContent = `${totalW * sc} × ${totalH * sc} px (${count} post · ${sc}×)`;
+      document.getElementById('split-cols-val').textContent = state.split.cols;
+      document.getElementById('split-rows-val').textContent = state.split.rows;
+      document.getElementById('split-zoom-val').textContent = `${Math.round(state.split.zoom * 100)}%`;
+
+      const scale = Math.min(900 / totalW, 900 / totalH, 1);
+      canvas.width = Math.round(totalW * scale);
+      canvas.height = Math.round(totalH * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0d0f13';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (img && img.complete && img.naturalWidth > 0) {
+        const r = computeCoverRect(img, canvas.width, canvas.height, state.split.zoom, state.split.panX, state.split.panY);
+        ctx.drawImage(img, r.dx, r.dy, r.drawW, r.drawH);
+      }
+      renderSplitOverlay();
+    }
+
+    function renderSplitOverlay() {
+      const overlay = document.getElementById('split-grid-overlay');
+      const { cols, rows, showNumbers, showSafezone, ratio } = state.split;
+      const total = cols * rows;
+      overlay.style.display = 'grid';
+      overlay.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+      overlay.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+      overlay.innerHTML = '';
+
+      let sideCropPct = 0;
+      if (ratio === '4:5') sideCropPct = ((1 - (0.75 / 0.8)) / 2) * 100;
+      if (ratio === '1:1') sideCropPct = ((1 - (0.75 / 1.0)) / 2) * 100;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'relative border border-white/45';
+          const uploadOrder = total - (r * cols + c);
+          if (showSafezone && sideCropPct > 0) {
+            const left = document.createElement('div');
+            left.className = 'absolute top-0 bottom-0 left-0 bg-black/35 border-r border-dashed border-amber-300/80';
+            left.style.width = `${sideCropPct}%`;
+            const right = document.createElement('div');
+            right.className = 'absolute top-0 bottom-0 right-0 bg-black/35 border-l border-dashed border-amber-300/80';
+            right.style.width = `${sideCropPct}%`;
+            cell.appendChild(left);
+            cell.appendChild(right);
+          }
+          if (showNumbers) {
+            const badge = document.createElement('div');
+            badge.className = 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] font-bold';
+            badge.textContent = `#${uploadOrder}`;
+            cell.appendChild(badge);
+          }
+          overlay.appendChild(cell);
+        }
+      }
+    }
+
+    function renderSplitTilesStrip() {
+      const container = document.getElementById('split-tiles-grid');
+      const img = state.split.img;
+      const { cols, rows } = state.split;
+      const { tileW, tileH, totalW, totalH } = getSplitGeometry();
+      container.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      container.innerHTML = '';
+      if (!img || !img.complete || img.naturalWidth === 0) return;
+
+      const total = cols * rows;
+      const ts = 0.2;
+      const tw = Math.round(tileW * ts), th = Math.round(tileH * ts);
+      const master = document.createElement('canvas');
+      master.width = Math.round(totalW * ts);
+      master.height = Math.round(totalH * ts);
+      const rect = computeCoverRect(img, master.width, master.height, state.split.zoom, state.split.panX, state.split.panY);
+      master.getContext('2d').drawImage(img, rect.dx, rect.dy, rect.drawW, rect.drawH);
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const uploadOrder = total - (r * cols + c);
+          const tc = document.createElement('canvas');
+          tc.width = tw; tc.height = th;
+          tc.getContext('2d').drawImage(master, c * tw, r * th, tw, th, 0, 0, tw, th);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'group relative rounded-lg overflow-hidden border border-[#2c3345] hover:border-pink-500 transition';
+          const im = document.createElement('img');
+          im.src = tc.toDataURL('image/jpeg', 0.85);
+          im.className = 'w-full h-auto block';
+          const tag = document.createElement('span');
+          tag.className = 'absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-bold text-white';
+          tag.textContent = `#${uploadOrder}`;
+          btn.appendChild(im);
+          btn.appendChild(tag);
+          btn.addEventListener('click', () => downloadSingleTile(r, c, uploadOrder));
+          container.appendChild(btn);
+        }
+      }
+    }
+
+    function createFullTileBlob(r, c) {
+      return new Promise((resolve) => {
+        const img = state.split.img;
+        const sc = state.split.exportScale;
+        const base = getSplitGeometry();
+        const tileW = base.tileW * sc, tileH = base.tileH * sc;
+        const totalW = base.totalW * sc, totalH = base.totalH * sc;
+        const rect = computeCoverRect(img, totalW, totalH, state.split.zoom, state.split.panX, state.split.panY);
+        const tc = document.createElement('canvas');
+        tc.width = tileW; tc.height = tileH;
+        const ctx = tc.getContext('2d');
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, tileW, tileH);
+        ctx.drawImage(img, rect.dx - c * tileW, rect.dy - r * tileH, rect.drawW, rect.drawH);
+        tc.toBlob((blob) => resolve(blob), 'image/jpeg', 0.92);
+      });
+    }
+
+    async function downloadSingleTile(r, c, uploadOrder) {
+      const blob = await createFullTileBlob(r, c);
+      triggerDownload(blob, `ig-grid-post-${String(uploadOrder).padStart(2, '0')}.jpg`);
+      showToast(`Tile #${uploadOrder} berhasil diunduh`, 'success');
+    }
+
+    async function downloadAllZip() {
+      if (!state.split.img) return showToast('Upload foto terlebih dahulu', 'error');
+      if (typeof JSZip === 'undefined') return showToast('Library ZIP gagal dimuat.', 'error');
+      const btn = document.getElementById('btn-download-zip');
+      const old = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>Memproses...</span>';
+      try {
+        const zip = new JSZip();
+        const { cols, rows } = state.split;
+        const total = cols * rows;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const order = total - (r * cols + c);
+            const blob = await createFullTileBlob(r, c);
+            zip.file(`post-${String(order).padStart(2, '0')}.jpg`, blob);
+          }
+        }
+        const z = await zip.generateAsync({ type: 'blob' });
+        triggerDownload(z, `instagrid-${cols}x${rows}.zip`);
+        showToast(`${total} potongan berhasil dikemas ke ZIP!`, 'success');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = old;
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function handleSplitFile(file) {
+      if (!file || !file.type.startsWith('image/')) return showToast('Pilih file gambar valid', 'error');
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          state.split.img = img;
+          state.split.zoom = 1;
+          state.split.panX = 0;
+          state.split.panY = 0;
+          document.getElementById('split-zoom').value = 100;
+          document.getElementById('split-file-info').textContent = `${file.name} (${img.naturalWidth}×${img.naturalHeight} px)`;
+          renderSplitPreview();
+          renderSplitTilesStrip();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // =========================================================================
+    // Events
+    // =========================================================================
+    function initEvents() {
+      // Main tabs
+      const tabSmart = document.getElementById('tab-smart');
+      const tabSplit = document.getElementById('tab-splitter');
+      const viewSmart = document.getElementById('view-smart');
+      const viewSplit = document.getElementById('view-splitter');
+
+      tabSmart.addEventListener('click', () => {
+        tabSmart.classList.add('btn-active'); tabSmart.classList.remove('text-slate-400');
+        tabSplit.classList.remove('btn-active'); tabSplit.classList.add('text-slate-400');
+        viewSmart.classList.remove('hidden'); viewSmart.classList.add('grid');
+        viewSplit.classList.add('hidden'); viewSplit.classList.remove('grid');
+        renderSmartCanvas(document.getElementById('smart-preview-canvas'));
+      });
+
+      tabSplit.addEventListener('click', () => {
+        tabSplit.classList.add('btn-active'); tabSplit.classList.remove('text-slate-400');
+        tabSmart.classList.remove('btn-active'); tabSmart.classList.add('text-slate-400');
+        viewSplit.classList.remove('hidden'); viewSplit.classList.add('grid');
+        viewSmart.classList.add('hidden'); viewSmart.classList.remove('grid');
+        renderSplitPreview();
+        renderSplitTilesStrip();
+      });
+
+      // Smart Layout dropzone
+      const sDrop = document.getElementById('smart-dropzone');
+      const sInput = document.getElementById('smart-file-input');
+      sDrop.addEventListener('click', () => sInput.click());
+      sInput.addEventListener('change', (e) => handleSmartFiles(e.target.files));
+      ['dragover', 'dragenter'].forEach((ev) => sDrop.addEventListener(ev, (e) => { e.preventDefault(); sDrop.classList.add('drop-active'); }));
+      ['dragleave', 'drop'].forEach((ev) => sDrop.addEventListener(ev, (e) => { e.preventDefault(); sDrop.classList.remove('drop-active'); }));
+      sDrop.addEventListener('drop', (e) => handleSmartFiles(e.dataTransfer.files));
+
+      document.getElementById('btn-smart-sample').addEventListener('click', () => {
+        loadSampleSmartPhotos(() => {
+          renderFilterPills();
+          renderTemplateGallery();
+          renderSmartTray();
+          renderSmartCanvas(document.getElementById('smart-preview-canvas'));
+          showToast('4 foto contoh dimuat');
+        });
+      });
+
+      document.getElementById('btn-smart-clear').addEventListener('click', () => {
+        state.smart.photos = [];
+        state.smart.selectedSlot = null;
+        updateSlotInspector();
+        renderSmartTray();
+        renderSmartCanvas(document.getElementById('smart-preview-canvas'));
+        showToast('Semua slot dikosongkan');
+      });
+
+      // Ratios
+      document.querySelectorAll('.sratio-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.sratio-btn').forEach((b) => b.classList.remove('btn-active'));
+          btn.classList.add('btn-active');
+          state.smart.ratio = btn.dataset.sratio;
+          renderSmartCanvas(document.getElementById('smart-preview-canvas'));
+        });
+      });
+
+      // Gap / padding / radius / bg
+      document.getElementById('smart-gap').addEventListener('input', (e) => {
+        state.smart.gap = Number(e.target.value);
+        renderSmartCanvas(document.getElementById('smart-preview-canvas'));
+      });
+      document.getElementById('smart-padding').addEventListener('input', (e) => {
+        state.smart.padding = Number(e.target.value);
+        renderSmartCanvas(document.getElementById('smart-preview-canvas'));
+      });
+      document.getElementById('smart-radius').addEventListener('input', (e) => {
+        state.smart.radius = Number(e.target.value);
+        renderSmartCanvas(document.getElementById('smart-preview-canvas'));
+      });
+
+      document.querySelectorAll('.sbg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.smart.bg = btn.dataset.sbg;
+          document.getElementById('smart-bg-picker').value = btn.dataset.sbg;
+          renderSmartCanvas(document.getElementById('smart-preview-canvas'));
+        });
+      });
+      document.getElementById('smart-bg-picker').addEventListener('input', (e) => {
+        state.smart.bg = e.target.value;
+        renderSmartCanvas(document.getElementById('smart-preview-canvas'));
+      });
+
+      // Template cycling & shuffle
+      document.getElementById('btn-prev-tpl').addEventListener('click', () => cycleTemplate(-1));
+      document.getElementById('btn-next-tpl').addEventListener('click', () => cycleTemplate(1));
+      document.getElementById('btn-shuffle-tpl').addEventListener('click', shuffleTemplate);
+      document.getElementById('btn-shuffle-photos').addEventListener('click', () => {
+        if (state.smart.photos.length < 2) return;
+        for (let i = state.smart.photos.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [state.smart.photos[i], state.smart.photos[j]] = [state.smart.photos[j], state.smart.photos[i]];
+        }
+        renderSmartTray();
+        renderSmartCanvas(document.getElementById('smart-preview-canvas'));
+        showToast('Urutan foto diacak');
+      });
+
+      // Interaction mode buttons (Geser/Zoom vs Tukar Slot)
+      const btnPan = document.getElementById('btn-mode-pan');
+      const btnSwap = document.getElementById('btn-mode-swap');
+      const smartCanvas = document.getElementById('smart-preview-canvas');
+      const hintEl = document.getElementById('smart-canvas-hint');
+
+      const setInteractMode = (mode) => {
+        state.smart.interactMode = mode;
+        if (mode === 'pan') {
+          btnPan.classList.add('btn-active'); btnPan.classList.remove('text-slate-400');
+          btnSwap.classList.remove('btn-active'); btnSwap.classList.add('text-slate-400');
+          smartCanvas.classList.add('cursor-grab', 'active:cursor-grabbing');
+          smartCanvas.classList.remove('cursor-pointer');
+          hintEl.innerHTML = 'Seret foto langsung di dalam slot untuk menggeser · Scroll mouse untuk zoom · Klik mode <strong class="text-slate-200">Tukar Slot</strong> untuk pindah posisi.';
+        } else {
+          btnSwap.classList.add('btn-active'); btnSwap.classList.remove('text-slate-400');
+          btnPan.classList.remove('btn-active'); btnPan.classList.add('text-slate-400');
+          smartCanvas.classList.remove('cursor-grab', 'active:cursor-grabbing');
+          smartCanvas.classList.add('cursor-pointer');
+          hintEl.innerHTML = 'Mode <strong class="text-pink-300">Tukar Slot</strong> aktif: klik foto pertama, lalu klik foto kedua untuk langsung menukar posisinya.';
+        }
+      };
+      btnPan.addEventListener('click', () => setInteractMode('pan'));
+      btnSwap.addEventListener('click', () => setInteractMode('swap'));
+
+      const hitTestSlot = (clientX, clientY) => {
+        const rect = smartCanvas.getBoundingClientRect();
+        const cx = (clientX - rect.left) * (smartCanvas.width / rect.width);
+        const cy = (clientY - rect.top) * (smartCanvas.height / rect.height);
+        return state.smart.lastRectsPx.find((r) => cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h);
+      };
+
+      // Pointer drag-to-pan directly inside ANY slot!
+      let didDragSmart = false;
+      const startSmartDrag = (clientX, clientY) => {
+        const hit = hitTestSlot(clientX, clientY);
+        if (!hit || !state.smart.photos[hit.idx]) return;
+        didDragSmart = false;
+        if (state.smart.interactMode === 'pan') {
+          state.smart.dragging = true;
+          state.smart.dragSlot = hit.idx;
+          state.smart.selectedSlot = hit.idx;
+          state.smart.lastX = clientX;
+          state.smart.lastY = clientY;
+          updateSlotInspector();
+          renderSmartTray();
+          renderSmartCanvas(smartCanvas);
+        }
+      };
+
+      const moveSmartDrag = (clientX, clientY) => {
+        if (!state.smart.dragging || state.smart.dragSlot === null) return;
+        const idx = state.smart.dragSlot;
+        const photo = state.smart.photos[idx];
+        const slotRect = state.smart.lastRectsPx.find((r) => r.idx === idx);
+        if (!photo || !slotRect) return;
+
+        const rect = smartCanvas.getBoundingClientRect();
+        const scaleX = smartCanvas.width / rect.width;
+        const scaleY = smartCanvas.height / rect.height;
+        const dx = (clientX - state.smart.lastX) * scaleX;
+        const dy = (clientY - state.smart.lastY) * scaleY;
+        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) didDragSmart = true;
+        state.smart.lastX = clientX;
+        state.smart.lastY = clientY;
+
+        const cov = computeCoverRect(photo.img, slotRect.w, slotRect.h, photo.zoom, photo.panX, photo.panY);
+        if (cov.maxShiftX > 0.5) {
+          photo.panX = Math.max(-1, Math.min(1, photo.panX + dx / cov.maxShiftX));
+        }
+        if (cov.maxShiftY > 0.5) {
+          photo.panY = Math.max(-1, Math.min(1, photo.panY + dy / cov.maxShiftY));
+        }
+        updateSlotInspector();
+        renderSmartCanvas(smartCanvas);
+      };
+
+      const endSmartDrag = () => {
+        state.smart.dragging = false;
+        state.smart.dragSlot = null;
+      };
+
+      smartCanvas.addEventListener('mousedown', (e) => startSmartDrag(e.clientX, e.clientY));
+      window.addEventListener('mousemove', (e) => moveSmartDrag(e.clientX, e.clientY));
+      window.addEventListener('mouseup', endSmartDrag);
+      let smartPinchDist = null;
+      let smartPinchStartZoom = 1;
+      const touchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+      smartCanvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          smartPinchDist = null;
+          startSmartDrag(e.touches[0].clientX, e.touches[0].clientY);
+        } else if (e.touches.length === 2) {
+          state.smart.dragging = false;
+          const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          const hit = hitTestSlot(midX, midY);
+          if (hit && state.smart.photos[hit.idx]) {
+            state.smart.selectedSlot = hit.idx;
+            smartPinchDist = touchDist(e.touches[0], e.touches[1]);
+            smartPinchStartZoom = state.smart.photos[hit.idx].zoom;
+          }
+        }
+      }, { passive: true });
+
+      smartCanvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && smartPinchDist && state.smart.selectedSlot !== null) {
+          e.preventDefault();
+          const photo = state.smart.photos[state.smart.selectedSlot];
+          if (!photo) return;
+          const ratio = touchDist(e.touches[0], e.touches[1]) / smartPinchDist;
+          photo.zoom = Math.max(1, Math.min(3, +(smartPinchStartZoom * ratio).toFixed(2)));
+          updateSlotInspector();
+          renderSmartCanvas(smartCanvas);
+        } else if (state.smart.dragging && e.touches.length === 1) {
+          e.preventDefault();
+          moveSmartDrag(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+
+      window.addEventListener('touchend', () => { smartPinchDist = null; endSmartDrag(); });
+
+      smartCanvas.addEventListener('click', (e) => {
+        if (didDragSmart) { didDragSmart = false; return; }
+        const hit = hitTestSlot(e.clientX, e.clientY);
+        if (hit) handleSlotClick(hit.idx);
+      });
+
+      // Mouse wheel zoom directly over any slot!
+      smartCanvas.addEventListener('wheel', (e) => {
+        const hit = hitTestSlot(e.clientX, e.clientY);
+        if (!hit || !state.smart.photos[hit.idx]) return;
+        e.preventDefault();
+        const photo = state.smart.photos[hit.idx];
+        const delta = e.deltaY < 0 ? 0.08 : -0.08;
+        photo.zoom = Math.max(1, Math.min(3, +(photo.zoom + delta).toFixed(2)));
+        state.smart.selectedSlot = hit.idx;
+        updateSlotInspector();
+        renderSmartTray();
+        renderSmartCanvas(smartCanvas);
+      }, { passive: false });
+
+      // Slot inspector controls
+      document.getElementById('btn-close-slot').addEventListener('click', () => {
+        state.smart.selectedSlot = null;
+        updateSlotInspector();
+        renderSmartTray();
+        renderSmartCanvas(smartCanvas);
+      });
+      document.getElementById('slot-zoom').addEventListener('input', (e) => {
+        const p = state.smart.photos[state.smart.selectedSlot];
+        if (!p) return;
+        p.zoom = Number(e.target.value) / 100;
+        document.getElementById('slot-zoom-val').textContent = `${e.target.value}%`;
+        renderSmartCanvas(smartCanvas);
+      });
+      document.getElementById('slot-panx').addEventListener('input', (e) => {
+        const p = state.smart.photos[state.smart.selectedSlot];
+        if (!p) return;
+        p.panX = Number(e.target.value) / 100;
+        renderSmartCanvas(smartCanvas);
+      });
+      document.getElementById('slot-pany').addEventListener('input', (e) => {
+        const p = state.smart.photos[state.smart.selectedSlot];
+        if (!p) return;
+        p.panY = Number(e.target.value) / 100;
+        renderSmartCanvas(smartCanvas);
+      });
+      document.getElementById('btn-slot-reset').addEventListener('click', () => {
+        const p = state.smart.photos[state.smart.selectedSlot];
+        if (!p) return;
+        p.zoom = 1; p.panX = 0; p.panY = 0;
+        updateSlotInspector();
+        renderSmartCanvas(smartCanvas);
+      });
+      const repInput = document.getElementById('slot-replace-input');
+      document.getElementById('btn-slot-replace').addEventListener('click', () => repInput.click());
+      repInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        const idx = state.smart.selectedSlot;
+        if (!file || idx === null) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            state.smart.photos[idx] = { id: `r-${Date.now()}`, img, zoom: 1, panX: 0, panY: 0, name: file.name };
+            renderSmartTray();
+            renderSmartCanvas(smartCanvas);
+            showToast(`Slot #${idx + 1} diperbarui`, 'success');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('smart-format').addEventListener('change', (e) => { state.smart.format = e.target.value; });
+      document.getElementById('smart-scale').addEventListener('change', (e) => { state.smart.exportScale = Number(e.target.value); renderSmartCanvas(document.getElementById('smart-preview-canvas')); });
+      document.getElementById('btn-export-smart').addEventListener('click', exportSmartImage);
+
+      // Mobile sticky quick bar
+      document.getElementById('mob-btn-add').addEventListener('click', () => {
+        if (viewSplit.classList.contains('hidden')) sInput.click();
+        else spInput.click();
+      });
+      document.getElementById('mob-btn-mode').addEventListener('click', () => {
+        if (!viewSplit.classList.contains('hidden')) {
+          showToast('Geser/zoom langsung aktif di tab Potong Grid');
+          return;
+        }
+        const nextMode = state.smart.interactMode === 'pan' ? 'swap' : 'pan';
+        setInteractMode(nextMode);
+        document.getElementById('mob-mode-label').textContent = nextMode === 'pan' ? 'Tukar' : 'Geser';
+      });
+      document.getElementById('mob-btn-shuffle').addEventListener('click', () => {
+        if (viewSplit.classList.contains('hidden')) shuffleTemplate();
+        else renderSplitTilesStrip();
+      });
+      // PWA Install Prompt & Modal
+      let deferredInstallPrompt = null;
+      const installModal = document.getElementById('install-modal');
+      const openInstallModal = () => { installModal.classList.remove('hidden'); installModal.classList.add('flex'); };
+      const closeInstallModal = () => { installModal.classList.add('hidden'); installModal.classList.remove('flex'); };
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+      });
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        showToast('InstaGrid Studio berhasil dipasang!', 'success');
+        const b = document.getElementById('btn-install-pwa');
+        if (b) b.classList.add('hidden');
+      });
+
+      document.getElementById('btn-install-pwa').addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const { outcome } = await deferredInstallPrompt.userChoice;
+          if (outcome === 'accepted') showToast('Memasang ke layar beranda...', 'success');
+          deferredInstallPrompt = null;
+        } else {
+          openInstallModal();
+        }
+      });
+      document.getElementById('btn-close-install-modal').addEventListener('click', closeInstallModal);
+      document.getElementById('btn-ok-install-modal').addEventListener('click', closeInstallModal);
+      installModal.addEventListener('click', (e) => { if (e.target === installModal) closeInstallModal(); });
+
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      document.getElementById('mob-btn-export').addEventListener('click', () => {
+        if (viewSplit.classList.contains('hidden')) exportSmartImage();
+        else downloadAllZip();
+      });
+
+      // Splitter events
+      const spDrop = document.getElementById('split-dropzone');
+      const spInput = document.getElementById('split-file-input');
+      spDrop.addEventListener('click', () => spInput.click());
+      spInput.addEventListener('change', (e) => handleSplitFile(e.target.files[0]));
+      ['dragover', 'dragenter'].forEach((ev) => spDrop.addEventListener(ev, (e) => { e.preventDefault(); spDrop.classList.add('drop-active'); }));
+      ['dragleave', 'drop'].forEach((ev) => spDrop.addEventListener(ev, (e) => { e.preventDefault(); spDrop.classList.remove('drop-active'); }));
+      spDrop.addEventListener('drop', (e) => handleSplitFile(e.dataTransfer.files[0]));
+
+      document.getElementById('btn-load-sample-split').addEventListener('click', () => {
+        const sample = new Image();
+        sample.onload = () => {
+          state.split.img = sample;
+          document.getElementById('split-file-info').textContent = 'Contoh Lanskap Senja';
+          renderSplitPreview();
+          renderSplitTilesStrip();
+        };
+        sample.src = makeSampleImage(['#1e2749', '#b24592', '#f15f79'], 'GRID', 'POTONG 3×3', 1800, 2400);
+      });
+
+      document.querySelectorAll('.ratio-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.ratio-btn').forEach((b) => b.classList.remove('btn-active'));
+          btn.classList.add('btn-active');
+          state.split.ratio = btn.dataset.ratio;
+          document.getElementById('ratio-note').textContent = RATIOS[state.split.ratio].note;
+          renderSplitPreview();
+          renderSplitTilesStrip();
+        });
+      });
+
+      document.querySelectorAll('.grid-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.grid-btn').forEach((b) => b.classList.remove('btn-active'));
+          btn.classList.add('btn-active');
+          const [c, r] = btn.dataset.grid.split('x').map(Number);
+          state.split.cols = c; state.split.rows = r;
+          document.getElementById('split-cols').value = c;
+          document.getElementById('split-rows').value = r;
+          renderSplitPreview();
+          renderSplitTilesStrip();
+        });
+      });
+
+      document.getElementById('split-cols').addEventListener('input', (e) => {
+        state.split.cols = Number(e.target.value);
+        renderSplitPreview();
+      });
+      document.getElementById('split-cols').addEventListener('change', renderSplitTilesStrip);
+      document.getElementById('split-rows').addEventListener('input', (e) => {
+        state.split.rows = Number(e.target.value);
+        renderSplitPreview();
+      });
+      document.getElementById('split-rows').addEventListener('change', renderSplitTilesStrip);
+      document.getElementById('split-zoom').addEventListener('input', (e) => {
+        state.split.zoom = Number(e.target.value) / 100;
+        renderSplitPreview();
+      });
+      document.getElementById('split-zoom').addEventListener('change', renderSplitTilesStrip);
+      document.getElementById('btn-reset-pan').addEventListener('click', () => {
+        state.split.zoom = 1; state.split.panX = 0; state.split.panY = 0;
+        document.getElementById('split-zoom').value = 100;
+        renderSplitPreview();
+        renderSplitTilesStrip();
+      });
+      document.getElementById('toggle-numbers').addEventListener('change', (e) => { state.split.showNumbers = e.target.checked; renderSplitOverlay(); });
+      document.getElementById('toggle-safezone').addEventListener('change', (e) => { state.split.showSafezone = e.target.checked; renderSplitOverlay(); });
+      document.getElementById('btn-generate-tiles').addEventListener('click', renderSplitTilesStrip);
+      document.getElementById('split-scale').addEventListener('change', (e) => { state.split.exportScale = Number(e.target.value); renderSplitPreview(); });
+      document.getElementById('btn-download-zip').addEventListener('click', downloadAllZip);
+
+      // Drag pan on splitter canvas
+      const wrap = document.getElementById('split-canvas-wrap');
+      const startD = (x, y) => { state.split.dragging = true; state.split.lastX = x; state.split.lastY = y; };
+      const moveD = (x, y) => {
+        if (!state.split.dragging || !state.split.img) return;
+        const c = document.getElementById('split-preview-canvas');
+        const r = computeCoverRect(state.split.img, c.width, c.height, state.split.zoom, state.split.panX, state.split.panY);
+        const dx = x - state.split.lastX, dy = y - state.split.lastY;
+        state.split.lastX = x; state.split.lastY = y;
+        if (r.maxShiftX > 0) state.split.panX = Math.max(-1, Math.min(1, state.split.panX + dx / r.maxShiftX));
+        if (r.maxShiftY > 0) state.split.panY = Math.max(-1, Math.min(1, state.split.panY + dy / r.maxShiftY));
+        renderSplitPreview();
+      };
+      const endD = () => { if (state.split.dragging) { state.split.dragging = false; renderSplitTilesStrip(); } };
+      wrap.addEventListener('wheel', (e) => {
+        if (!state.split.img) return;
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.1 : -0.1;
+        state.split.zoom = Math.max(1, Math.min(3, +(state.split.zoom + delta).toFixed(2)));
+        document.getElementById('split-zoom').value = Math.round(state.split.zoom * 100);
+        renderSplitPreview();
+      }, { passive: false });
+      wrap.addEventListener('mousedown', (e) => startD(e.clientX, e.clientY));
+      window.addEventListener('mousemove', (e) => moveD(e.clientX, e.clientY));
+      window.addEventListener('mouseup', endD);
+      let splitPinchDist = null;
+      let splitPinchZoom = 1;
+      wrap.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          splitPinchDist = null;
+          startD(e.touches[0].clientX, e.touches[0].clientY);
+        } else if (e.touches.length === 2) {
+          state.split.dragging = false;
+          splitPinchDist = Math.hypot(e.touches[1].clientX - e.touches[0].clientX, e.touches[1].clientY - e.touches[0].clientY);
+          splitPinchZoom = state.split.zoom;
+        }
+      }, { passive: true });
+      wrap.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && splitPinchDist) {
+          e.preventDefault();
+          const d = Math.hypot(e.touches[1].clientX - e.touches[0].clientX, e.touches[1].clientY - e.touches[0].clientY);
+          state.split.zoom = Math.max(1, Math.min(3, +(splitPinchZoom * (d / splitPinchDist)).toFixed(2)));
+          document.getElementById('split-zoom').value = Math.round(state.split.zoom * 100);
+          renderSplitPreview();
+        } else if (state.split.dragging && e.touches.length === 1) {
+          e.preventDefault();
+          moveD(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+      window.addEventListener('touchend', () => { splitPinchDist = null; endD(); });
+    }
+
+    // =========================================================================
+    // Init
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      initEvents();
+      renderFilterPills();
+      renderTemplateGallery();
+
+      // Load Smart Layout sample
+      loadSampleSmartPhotos(() => {
+        renderSmartTray();
+        renderSmartCanvas(document.getElementById('smart-preview-canvas'));
+      });
+
+      // Preload Splitter sample
+      const sImg = new Image();
+      sImg.onload = () => {
+        state.split.img = sImg;
+        document.getElementById('split-file-info').textContent = 'Contoh Lanskap Senja';
+        renderSplitPreview();
+        renderSplitTilesStrip();
+      };
+      sImg.src = makeSampleImage(['#1e2749', '#b24592', '#f15f79'], 'GRID', 'POTONG 3×3', 1800, 2400);
+    });
+  </script>
+</body>
+</html>
