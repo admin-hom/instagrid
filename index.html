@@ -1670,7 +1670,9 @@
       installModal.addEventListener('click', (e) => { if (e.target === installModal) closeInstallModal(); });
 
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          reg.update();
+        }).catch(() => {});
       }
 
       // Lightroom-style mobile drawer controller
